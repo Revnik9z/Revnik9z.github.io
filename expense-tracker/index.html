@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker — Track Your Spending | Revnik9z</title>
+<meta name="description" content="A clean, fast expense tracker with categories, filters, monthly totals and local persistence. Built with HTML, CSS and JavaScript.">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #171725;
+    --card: #1c1c2e;
+    --card-hover: #23233a;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f1f8;
+    --muted: #9a9ab0;
+    --accent: #ffffff;
+    --accent-soft: rgba(255,255,255, 0.15);
+    --accent-2: #e5e7eb;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --purple: #c084fc;
+    --pink: #f472b6;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .hero {
+    background: linear-gradient(135deg,#000000 0%,#181717 55%,#0d1117 100%);
+    padding: 48px 20px 64px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.18), transparent 55%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; position: relative; z-index: 1; }
+  .hero p { color: rgba(255, 255, 255, 0.85); margin-top: 10px; font-size: 1.05rem; position: relative; z-index: 1; }
+  .hero .badge {
+    display: inline-block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px; position: relative; z-index: 1;
+  }
+  main { max-width: 720px; margin: -32px auto 0; padding: 0 16px 64px; position: relative; z-index: 1; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;
+  }
+  .stat {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 10px; text-align: center;
+  }
+  .stat .num { font-size: 1.5rem; font-weight: 800; line-height: 1.1; word-break: break-word; }
+  .stat .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat.month .num { color: var(--green); }
+  .stat.total .num { color: var(--accent-2); }
+  .stat.count .num { color: var(--amber); }
+  .add-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .add-row input[type="text"], .add-row input[type="number"], .add-row input[type="date"] {
+    background: var(--bg-soft); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text); font-size: 1rem; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .add-row input[type="text"]:focus, .add-row input[type="number"]:focus, .add-row input[type="date"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .add-row input[type="text"] { flex: 2 1 220px; }
+  .add-row input[type="number"] { flex: 1 1 110px; }
+  .add-row input[type="date"] { flex: 1 1 150px; color-scheme: dark; }
+  .add-row select {
+    flex: 1 1 130px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 10px; color: var(--text); font-size: 0.95rem; outline: none; cursor: pointer;
+  }
+  .btn {
+    border: none; border-radius: 10px; padding: 12px 20px; font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #d1d5db; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 9px 14px; font-size: 0.88rem; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+  .section-title { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 20px 0 10px; }
+  .breakdown { display: flex; flex-direction: column; gap: 10px; }
+  .break-row { display: grid; grid-template-columns: 110px 1fr 76px; gap: 10px; align-items: center; font-size: 0.9rem; }
+  .break-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .break-label .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .break-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .break-bar { height: 10px; background: var(--bg-soft); border-radius: 999px; overflow: hidden; }
+  .break-fill { height: 100%; border-radius: 999px; min-width: 0; }
+  .break-amount { text-align: right; font-weight: 700; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-btn {
+    background: var(--bg-soft); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 999px; padding: 8px 14px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { color: var(--text); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #000; }
+  .list { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .expense {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 14px; transition: background 0.15s, border-color 0.15s;
+  }
+  .expense:hover { background: var(--card-hover); }
+  .expense-text { flex: 1; min-width: 0; word-break: break-word; }
+  .expense-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .category {
+    flex-shrink: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px;
+  }
+  .category.Food { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .category.Transport { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
+  .category.Bills { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+  .category.Fun { background: rgba(192, 132, 252, 0.15); color: var(--purple); }
+  .category.Shopping { background: rgba(244, 114, 182, 0.15); color: var(--pink); }
+  .category.Other { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+  .expense-amount { flex-shrink: 0; font-weight: 800; font-size: 1rem; }
+  .delete-btn {
+    flex-shrink: 0; background: transparent; border: none; color: var(--muted);
+    font-size: 1.1rem; cursor: pointer; padding: 4px 8px; border-radius: 8px; line-height: 1;
+  }
+  .delete-btn:hover { color: var(--red); background: rgba(248, 113, 113, 0.12); }
+  .empty {
+    text-align: center; padding: 40px 16px; color: var(--muted);
+  }
+  .empty .icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .empty h3 { color: var(--text); font-size: 1.05rem; margin-bottom: 4px; }
+  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px; }
+  .hint { font-size: 0.82rem; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
+  footer a { color: var(--accent-2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  @media (max-width: 520px) {
+    .add-row .btn-primary { width: 100%; }
+    .stats { gap: 8px; }
+    .stat .num { font-size: 1.2rem; }
+    .break-row { grid-template-columns: 92px 1fr 64px; }
+    .category { display: none; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important}
+h1,h2,h3,h4,button,.btn{font-family:'Poppins','Inter',system-ui,sans-serif!important}
+</style>
+<style>
+.brand-bar{display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto;padding:18px 20px 0;font-family:'Poppins','Inter',system-ui,sans-serif}
+.brand-bar .brand-wordmark{font-weight:800;font-size:1rem;color:#f1f1f8;text-decoration:none;letter-spacing:-.01em}
+.brand-bar .brand-wordmark:hover{color:#e5e7eb}
+.brand-links a{color:#9a9ab0;text-decoration:none;font-size:.88rem;font-weight:600;margin-left:16px}
+.brand-links a:hover{color:#e5e7eb}
+.brand-footer{text-align:center;padding:28px 16px 32px;color:#9a9ab0;font-size:.88rem;line-height:1.7}
+.brand-footer a{color:#e5e7eb;text-decoration:none;font-weight:600}
+.brand-footer a:hover{text-decoration:underline}
+.brand-footer strong{display:block;color:#f1f1f8;font-family:'Poppins','Inter',system-ui,sans-serif;font-size:.95rem;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="brand-bar"><a class="brand-wordmark" href="https://revnik9z.github.io/">Diones &middot; Revnik9z</a><span class="brand-links"><a href="https://github.com/Revnik9z">GitHub</a><a href="https://instagram.com/diones._santos">Instagram</a></span></div>
+
+  <header class="hero">
+    <span class="badge">Expense Tracker</span>
+    <h1>Know where your money goes</h1>
+    <p>Add expenses in seconds, see your monthly total and what each category costs you.</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="stats" aria-label="Expense totals">
+        <div class="stat month"><div class="num" id="totalMonth">$0.00</div><div class="lbl" id="monthLabel">This month</div></div>
+        <div class="stat total"><div class="num" id="totalAll">$0.00</div><div class="lbl">Total spent</div></div>
+        <div class="stat count"><div class="num" id="countExpenses">0</div><div class="lbl">Expenses</div></div>
+      </div>
+
+      <form class="add-row" id="addForm">
+        <input type="text" id="descInput" placeholder="What did you spend on?" autocomplete="off" maxlength="200" aria-label="Expense description">
+        <input type="number" id="amountInput" placeholder="0.00" min="0.01" step="0.01" inputmode="decimal" aria-label="Amount">
+        <select id="categorySelect" aria-label="Category">
+          <option value="Food">Food</option>
+          <option value="Transport">Transport</option>
+          <option value="Bills">Bills</option>
+          <option value="Fun">Fun</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Other">Other</option>
+        </select>
+        <input type="date" id="dateInput" aria-label="Date">
+        <button class="btn btn-primary" type="submit">Add expense</button>
+      </form>
+
+      <h2 class="section-title">Spending by category</h2>
+      <div class="breakdown" id="categoryBreakdown"></div>
+
+      <h2 class="section-title">Expenses</h2>
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Filter expenses by category">
+          <button class="filter-btn active" data-filter="All" type="button">All</button>
+          <button class="filter-btn" data-filter="Food" type="button">Food</button>
+          <button class="filter-btn" data-filter="Transport" type="button">Transport</button>
+          <button class="filter-btn" data-filter="Bills" type="button">Bills</button>
+          <button class="filter-btn" data-filter="Fun" type="button">Fun</button>
+          <button class="filter-btn" data-filter="Shopping" type="button">Shopping</button>
+          <button class="filter-btn" data-filter="Other" type="button">Other</button>
+        </div>
+      </div>
+
+      <ul class="list" id="expenseList"></ul>
+
+      <div class="empty" id="emptyState" hidden>
+        <div class="icon">$</div>
+        <h3 id="emptyTitle">No expenses yet</h3>
+        <p id="emptyText">Add your first expense above to get started.</p>
+      </div>
+
+      <div class="footer-row">
+        <span class="hint" id="summaryHint"></span>
+        <button class="btn btn-ghost" id="clearAllBtn" type="button">Clear all</button>
+      </div>
+    </div>
+    <footer class="brand-footer"><strong>Diones &middot; Revnik9z &middot; Brazil</strong><a href="https://github.com/Revnik9z">GitHub</a> &middot; <a href="https://instagram.com/diones._santos">Instagram</a></footer>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "revnik9z-expense-tracker-v1";
+  var CATEGORIES = ["Food", "Transport", "Bills", "Fun", "Shopping", "Other"];
+  var CATEGORY_COLORS = {
+    Food: "#fbbf24",
+    Transport: "#60a5fa",
+    Bills: "#f87171",
+    Fun: "#c084fc",
+    Shopping: "#f472b6",
+    Other: "#34d399"
+  };
+
+  var expenseListEl = document.getElementById("expenseList");
+  var emptyStateEl = document.getElementById("emptyState");
+  var emptyTitleEl = document.getElementById("emptyTitle");
+  var emptyTextEl = document.getElementById("emptyText");
+  var descInput = document.getElementById("descInput");
+  var amountInput = document.getElementById("amountInput");
+  var categorySelect = document.getElementById("categorySelect");
+  var dateInput = document.getElementById("dateInput");
+  var clearAllBtn = document.getElementById("clearAllBtn");
+  var summaryHint = document.getElementById("summaryHint");
+  var totalMonthEl = document.getElementById("totalMonth");
+  var totalAllEl = document.getElementById("totalAll");
+  var countExpensesEl = document.getElementById("countExpenses");
+  var monthLabelEl = document.getElementById("monthLabel");
+  var categoryBreakdownEl = document.getElementById("categoryBreakdown");
+
+  var expenses = loadExpenses();
+  var filter = "All";
+
+  function todayISO() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = String(now.getMonth() + 1).padStart(2, "0");
+    var d = String(now.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
+  function loadExpenses() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (e) {
+        return e && typeof e.description === "string" && typeof e.id === "number" && typeof e.amount === "number" && isFinite(e.amount);
+      }).map(function (e) {
+        return {
+          id: e.id,
+          description: e.description,
+          amount: e.amount,
+          category: CATEGORIES.indexOf(e.category) !== -1 ? e.category : "Other",
+          date: typeof e.date === "string" && e.date ? e.date : todayISO(),
+          createdAt: typeof e.createdAt === "number" ? e.createdAt : Date.now()
+        };
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveExpenses() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+    } catch (e) {
+      /* Storage unavailable (private mode, quota) — app keeps working in memory. */
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function formatMoney(amount) {
+    return "$" + amount.toFixed(2);
+  }
+
+  function formatDate(iso) {
+    try {
+      var parts = iso.split("-");
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  function monthKey(iso) {
+    return typeof iso === "string" ? iso.slice(0, 7) : "";
+  }
+
+  function visibleExpenses() {
+    return expenses
+      .filter(function (e) {
+        if (filter !== "All" && e.category !== filter) return false;
+        return true;
+      })
+      .sort(function (a, b) {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return b.createdAt - a.createdAt;
+      });
+  }
+
+  function render() {
+    var now = new Date();
+    var currentMonth = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    var monthName = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+    var totalAll = expenses.reduce(function (sum, e) { return sum + e.amount; }, 0);
+    var totalMonth = expenses
+      .filter(function (e) { return monthKey(e.date) === currentMonth; })
+      .reduce(function (sum, e) { return sum + e.amount; }, 0);
+
+    totalMonthEl.textContent = formatMoney(totalMonth);
+    totalAllEl.textContent = formatMoney(totalAll);
+    countExpensesEl.textContent = String(expenses.length);
+    monthLabelEl.textContent = monthName;
+    clearAllBtn.disabled = expenses.length === 0;
+
+    var visibleTotal = visibleExpenses().reduce(function (sum, e) { return sum + e.amount; }, 0);
+    summaryHint.textContent = expenses.length === 0
+      ? ""
+      : filter === "All"
+        ? expenses.length + (expenses.length === 1 ? " expense" : " expenses") + " — " + formatMoney(totalAll) + " total"
+        : filter + ": " + formatMoney(visibleTotal);
+
+    var byCategory = {};
+    CATEGORIES.forEach(function (c) { byCategory[c] = 0; });
+    expenses.forEach(function (e) { byCategory[e.category] += e.amount; });
+    var maxCategory = Math.max.apply(null, CATEGORIES.map(function (c) { return byCategory[c]; }));
+
+    if (totalAll === 0) {
+      categoryBreakdownEl.innerHTML = '<p style="color: var(--muted); font-size: 0.9rem;">No spending yet — add an expense to see the breakdown.</p>';
+    } else {
+      categoryBreakdownEl.innerHTML = CATEGORIES.map(function (c) {
+        var amount = byCategory[c];
+        var pct = maxCategory > 0 ? Math.round((amount / maxCategory) * 100) : 0;
+        return '<div class="break-row">' +
+          '<div class="break-label"><span class="dot" style="background: ' + CATEGORY_COLORS[c] + ';"></span><span>' + c + "</span></div>" +
+          '<div class="break-bar"><div class="break-fill" style="width: ' + pct + "%; background: " + CATEGORY_COLORS[c] + ';"></div></div>' +
+          '<div class="break-amount">' + formatMoney(amount) + "</div>" +
+          "</div>";
+      }).join("");
+    }
+
+    var visible = visibleExpenses();
+    expenseListEl.innerHTML = visible.map(function (e) {
+      return '<li class="expense" data-id="' + e.id + '">' +
+        '<div class="expense-text">' + escapeHtml(e.description) +
+          '<div class="expense-meta">' + formatDate(e.date) + "</div></div>" +
+        '<span class="category ' + e.category + '">' + e.category + "</span>" +
+        '<span class="expense-amount">' + formatMoney(e.amount) + "</span>" +
+        '<button class="delete-btn" type="button" data-action="delete" aria-label="Delete expense">&times;</button>' +
+        "</li>";
+    }).join("");
+
+    var showEmpty = visible.length === 0;
+    emptyStateEl.hidden = !showEmpty;
+    if (showEmpty) {
+      if (expenses.length === 0) {
+        emptyTitleEl.textContent = "No expenses yet";
+        emptyTextEl.textContent = "Add your first expense above to get started.";
+      } else {
+        emptyTitleEl.textContent = "No expenses in " + filter;
+        emptyTextEl.textContent = "Try a different category or add a new expense.";
+      }
+    }
+  }
+
+  function addExpense(description, amount, category, date) {
+    expenses.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      description: description,
+      amount: amount,
+      category: category,
+      date: date,
+      createdAt: Date.now()
+    });
+    saveExpenses();
+    render();
+  }
+
+  dateInput.value = todayISO();
+
+  document.getElementById("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var description = descInput.value.trim();
+    var amount = parseFloat(amountInput.value);
+    if (!description) {
+      descInput.focus();
+      return;
+    }
+    if (!isFinite(amount) || amount <= 0) {
+      amountInput.focus();
+      return;
+    }
+    addExpense(description, Math.round(amount * 100) / 100, categorySelect.value, dateInput.value || todayISO());
+    descInput.value = "";
+    amountInput.value = "";
+    dateInput.value = todayISO();
+    descInput.focus();
+  });
+
+  expenseListEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var li = e.target.closest("li.expense");
+    if (!li) return;
+    var id = Number(li.getAttribute("data-id"));
+    if (btn.getAttribute("data-action") === "delete") {
+      expenses = expenses.filter(function (exp) { return exp.id !== id; });
+    }
+    saveExpenses();
+    render();
+  });
+
+  document.querySelectorAll(".filter-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".filter-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      filter = btn.getAttribute("data-filter");
+      render();
+    });
+  });
+
+  clearAllBtn.addEventListener("click", function () {
+    if (expenses.length === 0) return;
+    if (!window.confirm("Delete all expenses? This cannot be undone.")) return;
+    expenses = [];
+    saveExpenses();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

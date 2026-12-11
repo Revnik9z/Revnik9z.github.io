@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stopwatch — Laps, Fastest &amp; Slowest | Revnik9z</title>
+<meta name="description" content="A clean, accurate stopwatch with lap times, fastest and slowest lap highlights. Built with HTML, CSS and JavaScript.">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #171725;
+    --card: #1c1c2e;
+    --card-hover: #23233a;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f1f8;
+    --muted: #9a9ab0;
+    --accent: #ffffff;
+    --accent-soft: rgba(255,255,255, 0.15);
+    --accent-2: #e5e7eb;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .hero {
+    background: linear-gradient(135deg,#000000 0%,#181717 55%,#0d1117 100%);
+    padding: 48px 20px 64px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.18), transparent 55%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; position: relative; z-index: 1; }
+  .hero p { color: rgba(255, 255, 255, 0.85); margin-top: 10px; font-size: 1.05rem; position: relative; z-index: 1; }
+  .hero .badge {
+    display: inline-block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px; position: relative; z-index: 1;
+  }
+  main { max-width: 720px; margin: -32px auto 0; padding: 0 16px 64px; position: relative; z-index: 1; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .display {
+    text-align: center;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 12px 22px;
+  }
+  .display .time {
+    font-size: clamp(2.6rem, 12vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .display .time .cs { font-size: 0.45em; color: var(--muted); font-weight: 600; }
+  .display .status {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); color: var(--muted);
+  }
+  .display .status.running { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+  .display .status.paused { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .btn {
+    border: none; border-radius: 10px; padding: 12px 20px; font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #000; flex: 1 1 120px; }
+  .btn-primary:hover { background: #d1d5db; }
+  .btn-primary.running { background: var(--amber); }
+  .btn-primary.running:hover { background: #f59e0b; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); flex: 1 1 100px; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px;
+  }
+  .stat {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 10px; text-align: center;
+  }
+  .stat .num { font-size: 1.15rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .stat .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat.fastest .num { color: var(--green); }
+  .stat.slowest .num { color: var(--red); }
+  .laps-title { font-size: 1.05rem; font-weight: 700; margin-top: 20px; margin-bottom: 4px; }
+  .laps-hint { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+  .list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .lap {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 14px; transition: background 0.15s, border-color 0.15s;
+  }
+  .lap:hover { background: var(--card-hover); }
+  .lap.fastest { border-color: rgba(52, 211, 153, 0.45); }
+  .lap.slowest { border-color: rgba(248, 113, 113, 0.45); }
+  .lap-num {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.9rem;
+  }
+  .lap.fastest .lap-num { background: rgba(52, 211, 153, 0.18); color: var(--green); }
+  .lap.slowest .lap-num { background: rgba(248, 113, 113, 0.18); color: var(--red); }
+  .lap-times { flex: 1; min-width: 0; }
+  .lap-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lap-total { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lap-tag {
+    flex-shrink: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px;
+  }
+  .lap-tag.fastest { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+  .lap-tag.slowest { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+  .empty {
+    text-align: center; padding: 32px 16px; color: var(--muted);
+  }
+  .empty .icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .empty h3 { color: var(--text); font-size: 1.05rem; margin-bottom: 4px; }
+  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px; }
+  .hint { font-size: 0.82rem; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
+  footer a { color: var(--accent-2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  @media (max-width: 520px) {
+    .controls .btn { flex: 1 1 100%; }
+    .stats { gap: 8px; }
+    .stat .num { font-size: 1rem; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important}
+h1,h2,h3,h4,button,.btn{font-family:'Poppins','Inter',system-ui,sans-serif!important}
+</style>
+
+<style>
+.brand-bar{display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto;padding:18px 20px 0;font-family:'Poppins','Inter',system-ui,sans-serif}
+.brand-bar .brand-wordmark{font-weight:800;font-size:1rem;color:#f1f1f8;text-decoration:none;letter-spacing:-.01em}
+.brand-bar .brand-wordmark:hover{color:#e5e7eb}
+.brand-links a{color:#9a9ab0;text-decoration:none;font-size:.88rem;font-weight:600;margin-left:16px}
+.brand-links a:hover{color:#e5e7eb}
+.brand-footer{text-align:center;padding:28px 16px 32px;color:#9a9ab0;font-size:.88rem;line-height:1.7}
+.brand-footer a{color:#e5e7eb;text-decoration:none;font-weight:600}
+.brand-footer a:hover{text-decoration:underline}
+.brand-footer strong{display:block;color:#f1f1f8;font-family:'Poppins','Inter',system-ui,sans-serif;font-size:.95rem;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="brand-bar"><a class="brand-wordmark" href="https://revnik9z.github.io/">Diones &middot; Revnik9z</a><span class="brand-links"><a href="https://github.com/Revnik9z">GitHub</a><a href="https://instagram.com/diones._santos">Instagram</a></span></div>
+
+  <header class="hero">
+    <span class="badge">Stopwatch</span>
+    <h1>Time it, lap by lap</h1>
+    <p>Accurate to the centisecond — with lap times, fastest and slowest laps.</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="display" aria-label="Stopwatch display">
+        <div class="time" id="displayTime">00:00<span class="cs">.00</span></div>
+        <span class="status" id="statusLabel">Ready</span>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="startPauseBtn" type="button">Start</button>
+        <button class="btn btn-ghost" id="lapBtn" type="button" disabled>Lap</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button" disabled>Reset</button>
+      </div>
+
+      <div class="stats" aria-label="Lap statistics">
+        <div class="stat"><div class="num" id="countLaps">0</div><div class="lbl">Laps</div></div>
+        <div class="stat fastest"><div class="num" id="fastestLap">--:--.--</div><div class="lbl">Fastest Lap</div></div>
+        <div class="stat slowest"><div class="num" id="slowestLap">--:--.--</div><div class="lbl">Slowest Lap</div></div>
+      </div>
+
+      <h2 class="laps-title">Lap times</h2>
+      <p class="laps-hint">Each lap shows the lap time and the total time at that moment.</p>
+
+      <ul class="list" id="lapList"></ul>
+
+      <div class="empty" id="emptyState">
+        <div class="icon">&#9201;</div>
+        <h3>No laps yet</h3>
+        <p>Start the stopwatch and press Lap (or the L key) to record a lap.</p>
+      </div>
+
+      <div class="footer-row">
+        <span class="hint">Space: start / pause &middot; L: lap</span>
+        <button class="btn btn-ghost" id="clearLapsBtn" type="button" disabled>Clear laps</button>
+      </div>
+    </div>
+    <footer class="brand-footer"><strong>Diones &middot; Revnik9z &middot; Brazil</strong><a href="https://github.com/Revnik9z">GitHub</a> &middot; <a href="https://instagram.com/diones._santos">Instagram</a></footer>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  var displayTimeEl = document.getElementById("displayTime");
+  var statusLabelEl = document.getElementById("statusLabel");
+  var startPauseBtn = document.getElementById("startPauseBtn");
+  var lapBtn = document.getElementById("lapBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var clearLapsBtn = document.getElementById("clearLapsBtn");
+  var lapListEl = document.getElementById("lapList");
+  var emptyStateEl = document.getElementById("emptyState");
+  var countLapsEl = document.getElementById("countLaps");
+  var fastestLapEl = document.getElementById("fastestLap");
+  var slowestLapEl = document.getElementById("slowestLap");
+
+  /* Accuracy: time is always derived from timestamps, never from
+     counting interval ticks, so pausing, tab switches and timer
+     drift cannot make the stopwatch run fast or slow. */
+  var startTimestamp = 0;   // performance.now() value when the current run started
+  var elapsedBeforeRun = 0; // ms accumulated in previous runs
+  var running = false;
+  var timerId = null;
+  var laps = [];            // { number, lapTime, totalTime } — lapTime in ms
+  var lastLapTotal = 0;     // total elapsed ms at the previous lap
+
+  function now() {
+    return performance.now();
+  }
+
+  function currentElapsed() {
+    return running ? elapsedBeforeRun + (now() - startTimestamp) : elapsedBeforeRun;
+  }
+
+  function pad(num, size) {
+    var s = String(num);
+    while (s.length < size) s = "0" + s;
+    return s;
+  }
+
+  /* mm:ss.cs — with hours (hh:mm:ss.cs) once the time passes 1 hour. */
+  function formatTime(ms) {
+    var totalCs = Math.floor(ms / 10);
+    var cs = totalCs % 100;
+    var totalSeconds = Math.floor(totalCs / 100);
+    var seconds = totalSeconds % 60;
+    var totalMinutes = Math.floor(totalSeconds / 60);
+    var minutes = totalMinutes % 60;
+    var hours = Math.floor(totalMinutes / 60);
+    var main = hours > 0
+      ? pad(hours, 2) + ":" + pad(minutes, 2) + ":" + pad(seconds, 2)
+      : pad(minutes, 2) + ":" + pad(seconds, 2);
+    return main + "." + pad(cs, 2);
+  }
+
+  function formatTimeHtml(ms) {
+    var formatted = formatTime(ms);
+    var dot = formatted.lastIndexOf(".");
+    return formatted.slice(0, dot) + '<span class="cs">' + formatted.slice(dot) + "</span>";
+  }
+
+  function fastestLapTime() {
+    if (laps.length === 0) return null;
+    var min = laps[0].lapTime;
+    for (var i = 1; i < laps.length; i++) {
+      if (laps[i].lapTime < min) min = laps[i].lapTime;
+    }
+    return min;
+  }
+
+  function slowestLapTime() {
+    if (laps.length === 0) return null;
+    var max = laps[0].lapTime;
+    for (var i = 1; i < laps.length; i++) {
+      if (laps[i].lapTime > max) max = laps[i].lapTime;
+    }
+    return max;
+  }
+
+  function render() {
+    var elapsed = currentElapsed();
+    displayTimeEl.innerHTML = formatTimeHtml(elapsed);
+
+    statusLabelEl.textContent = running ? "Running" : (elapsed > 0 ? "Paused" : "Ready");
+    statusLabelEl.classList.toggle("running", running);
+    statusLabelEl.classList.toggle("paused", !running && elapsed > 0);
+
+    startPauseBtn.textContent = running ? "Pause" : (elapsed > 0 ? "Resume" : "Start");
+    startPauseBtn.classList.toggle("running", running);
+    lapBtn.disabled = !running;
+    resetBtn.disabled = elapsed === 0 && laps.length === 0;
+    clearLapsBtn.disabled = laps.length === 0;
+
+    countLapsEl.textContent = String(laps.length);
+    var fastest = fastestLapTime();
+    var slowest = slowestLapTime();
+    fastestLapEl.textContent = fastest === null ? "--:--.--" : formatTime(fastest);
+    slowestLapEl.textContent = slowest === null ? "--:--.--" : formatTime(slowest);
+
+    emptyStateEl.hidden = laps.length !== 0;
+
+    var highlight = laps.length >= 2;
+    var html = "";
+    /* Newest lap first, like a real stopwatch. */
+    for (var i = laps.length - 1; i >= 0; i--) {
+      var lap = laps[i];
+      var isFastest = highlight && lap.lapTime === fastest;
+      var isSlowest = highlight && lap.lapTime === slowest && slowest !== fastest;
+      var cls = "lap" + (isFastest ? " fastest" : "") + (isSlowest ? " slowest" : "");
+      var tag = isFastest
+        ? '<span class="lap-tag fastest">Fastest</span>'
+        : isSlowest
+          ? '<span class="lap-tag slowest">Slowest</span>'
+          : "";
+      html += '<li class="' + cls + '">' +
+        '<span class="lap-num">' + lap.number + "</span>" +
+        '<div class="lap-times">' +
+          '<div class="lap-time">Lap ' + formatTime(lap.lapTime) + "</div>" +
+          '<div class="lap-total">Total ' + formatTime(lap.totalTime) + "</div>" +
+        "</div>" + tag + "</li>";
+    }
+    lapListEl.innerHTML = html;
+  }
+
+  function tick() {
+    render();
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    startTimestamp = now();
+    timerId = window.setInterval(tick, 31);
+    render();
+  }
+
+  function pause() {
+    if (!running) return;
+    running = false;
+    elapsedBeforeRun = elapsedBeforeRun + (now() - startTimestamp);
+    if (timerId !== null) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+    render();
+  }
+
+  function toggleStartPause() {
+    if (running) pause();
+    else start();
+  }
+
+  function recordLap() {
+    if (!running) return;
+    var total = currentElapsed();
+    laps.push({
+      number: laps.length + 1,
+      lapTime: total - lastLapTotal,
+      totalTime: total
+    });
+    lastLapTotal = total;
+    render();
+  }
+
+  function reset() {
+    if (timerId !== null) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+    running = false;
+    startTimestamp = 0;
+    elapsedBeforeRun = 0;
+    laps = [];
+    lastLapTotal = 0;
+    render();
+  }
+
+  function clearLaps() {
+    laps = [];
+    lastLapTotal = currentElapsed();
+    render();
+  }
+
+  startPauseBtn.addEventListener("click", function () {
+    toggleStartPause();
+    startPauseBtn.blur();
+  });
+
+  lapBtn.addEventListener("click", function () {
+    recordLap();
+    lapBtn.blur();
+  });
+
+  resetBtn.addEventListener("click", function () {
+    reset();
+    resetBtn.blur();
+  });
+
+  clearLapsBtn.addEventListener("click", function () {
+    clearLaps();
+    clearLapsBtn.blur();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "Space") {
+      /* Prevent the focused button from also firing on Space,
+         and stop the page from scrolling. */
+      e.preventDefault();
+      toggleStartPause();
+    } else if (e.code === "KeyL") {
+      recordLap();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

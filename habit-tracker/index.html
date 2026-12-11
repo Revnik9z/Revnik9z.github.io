@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habit Tracker — Build Streaks, One Day at a Time | Revnik9z</title>
+<meta name="description" content="A clean, fast habit tracker with daily check-ins, streak counters, a 7-day view and local persistence. Built with HTML, CSS and JavaScript.">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #171725;
+    --card: #1c1c2e;
+    --card-hover: #23233a;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f1f8;
+    --muted: #9a9ab0;
+    --accent: #ffffff;
+    --accent-soft: rgba(255,255,255, 0.15);
+    --accent-2: #e5e7eb;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .hero {
+    background: linear-gradient(135deg,#000000 0%,#181717 55%,#0d1117 100%);
+    padding: 48px 20px 64px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.18), transparent 55%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; position: relative; z-index: 1; }
+  .hero p { color: rgba(255, 255, 255, 0.85); margin-top: 10px; font-size: 1.05rem; position: relative; z-index: 1; }
+  .hero .badge {
+    display: inline-block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px; position: relative; z-index: 1;
+  }
+  main { max-width: 720px; margin: -32px auto 0; padding: 0 16px 64px; position: relative; z-index: 1; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;
+  }
+  .stat {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 10px; text-align: center;
+  }
+  .stat .num { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+  .stat .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat.total .num { color: var(--accent-2); }
+  .stat.done .num { color: var(--green); }
+  .stat.streak .num { color: var(--amber); }
+  .add-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .add-row input[type="text"] {
+    flex: 1 1 220px; background: var(--bg-soft); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text); font-size: 1rem; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .add-row input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn {
+    border: none; border-radius: 10px; padding: 12px 20px; font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #d1d5db; }
+  .today-label { text-align: center; color: var(--muted); font-size: 0.88rem; margin: 18px 0 12px; }
+  .today-label strong { color: var(--text); }
+  .list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .habit {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; transition: background 0.15s, border-color 0.15s;
+  }
+  .habit:hover { background: var(--card-hover); }
+  .habit.done-today { border-color: rgba(52, 211, 153, 0.45); }
+  .habit-top { display: flex; align-items: center; gap: 12px; }
+  .check {
+    width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%;
+    border: 2px solid var(--muted); background: transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 0.9rem; color: #fff;
+    transition: all 0.15s; padding: 0;
+  }
+  .habit.done-today .check { background: var(--green); border-color: var(--green); }
+  .habit-name { flex: 1; min-width: 0; word-break: break-word; font-weight: 600; }
+  .habit-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; font-weight: 400; }
+  .streak-badge {
+    flex-shrink: 0; font-size: 0.82rem; font-weight: 700; white-space: nowrap;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber);
+    padding: 5px 10px; border-radius: 999px;
+  }
+  .streak-badge.zero { background: rgba(255,255,255,0.07); color: var(--muted); }
+  .delete-btn {
+    flex-shrink: 0; background: transparent; border: none; color: var(--muted);
+    font-size: 1.1rem; cursor: pointer; padding: 4px 8px; border-radius: 8px; line-height: 1;
+  }
+  .delete-btn:hover { color: var(--red); background: rgba(248, 113, 113, 0.12); }
+  .habit-bottom { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .week { display: flex; gap: 6px; flex: 1; }
+  .day-cell {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: transparent; border: none; cursor: pointer; padding: 2px 0; border-radius: 8px;
+    color: var(--muted); font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+  }
+  .day-cell:hover { background: rgba(255,255,255,0.06); }
+  .day-cell .dot {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted);
+    display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #fff;
+    transition: all 0.15s;
+  }
+  .day-cell.done .dot { background: var(--green); border-color: var(--green); }
+  .day-cell.today .dot { border-color: var(--accent); }
+  .day-cell.today.done .dot { border-color: var(--green); }
+  .day-cell .day-num { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+  .day-cell.today .day-num { color: var(--text); font-weight: 700; }
+  .ring { flex-shrink: 0; width: 48px; height: 48px; position: relative; }
+  .ring svg { display: block; transform: rotate(-90deg); }
+  .ring .ring-label {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; font-weight: 700; color: var(--text);
+  }
+  .empty {
+    text-align: center; padding: 40px 16px; color: var(--muted);
+  }
+  .empty .icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .empty h3 { color: var(--text); font-size: 1.05rem; margin-bottom: 4px; }
+  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px; }
+  .hint { font-size: 0.82rem; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
+  footer a { color: var(--accent-2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  @media (max-width: 520px) {
+    .add-row .btn-primary { width: 100%; }
+    .stats { gap: 8px; }
+    .stat .num { font-size: 1.4rem; }
+    .day-cell .dot { width: 22px; height: 22px; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important}
+h1,h2,h3,h4,button,.btn{font-family:'Poppins','Inter',system-ui,sans-serif!important}
+</style>
+
+<style>
+.brand-bar{display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto;padding:18px 20px 0;font-family:'Poppins','Inter',system-ui,sans-serif}
+.brand-bar .brand-wordmark{font-weight:800;font-size:1rem;color:#f1f1f8;text-decoration:none;letter-spacing:-.01em}
+.brand-bar .brand-wordmark:hover{color:#e5e7eb}
+.brand-links a{color:#9a9ab0;text-decoration:none;font-size:.88rem;font-weight:600;margin-left:16px}
+.brand-links a:hover{color:#e5e7eb}
+.brand-footer{text-align:center;padding:28px 16px 32px;color:#9a9ab0;font-size:.88rem;line-height:1.7}
+.brand-footer a{color:#e5e7eb;text-decoration:none;font-weight:600}
+.brand-footer a:hover{text-decoration:underline}
+.brand-footer strong{display:block;color:#f1f1f8;font-family:'Poppins','Inter',system-ui,sans-serif;font-size:.95rem;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="brand-bar"><a class="brand-wordmark" href="https://revnik9z.github.io/">Diones &middot; Revnik9z</a><span class="brand-links"><a href="https://github.com/Revnik9z">GitHub</a><a href="https://instagram.com/diones._santos">Instagram</a></span></div>
+
+  <header class="hero">
+    <span class="badge">Habit Tracker</span>
+    <h1>Build streaks, one day at a time</h1>
+    <p>Check in every day, watch your streaks grow — everything saved automatically in your browser.</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="stats" aria-label="Habit counters">
+        <div class="stat total"><div class="num" id="countTotal">0</div><div class="lbl">Habits</div></div>
+        <div class="stat done"><div class="num" id="countDoneToday">0</div><div class="lbl">Done Today</div></div>
+        <div class="stat streak"><div class="num" id="countBestStreak">0</div><div class="lbl">Best Streak</div></div>
+      </div>
+
+      <form class="add-row" id="addForm">
+        <input type="text" id="habitInput" placeholder="Add a new habit... e.g. Drink 2L of water" autocomplete="off" maxlength="60" aria-label="New habit">
+        <button class="btn btn-primary" type="submit">Add habit</button>
+      </form>
+
+      <p class="today-label">Today is <strong id="todayDateLabel"></strong> — tap the circle to check in, or tap any day in the last 7 days to fix it.</p>
+
+      <ul class="list" id="habitList"></ul>
+
+      <div class="empty" id="emptyState" hidden>
+        <div class="icon">&#128293;</div>
+        <h3 id="emptyTitle">No habits yet</h3>
+        <p id="emptyText">Add your first habit above to start your first streak.</p>
+      </div>
+
+      <div class="footer-row">
+        <span class="hint" id="progressHint"></span>
+      </div>
+    </div>
+    <footer class="brand-footer"><strong>Diones &middot; Revnik9z &middot; Brazil</strong><a href="https://github.com/Revnik9z">GitHub</a> &middot; <a href="https://instagram.com/diones._santos">Instagram</a></footer>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "revnik9z-habit-tracker-v1";
+  var DAY_MS = 24 * 60 * 60 * 1000;
+
+  var habitListEl = document.getElementById("habitList");
+  var emptyStateEl = document.getElementById("emptyState");
+  var emptyTitleEl = document.getElementById("emptyTitle");
+  var emptyTextEl = document.getElementById("emptyText");
+  var habitInput = document.getElementById("habitInput");
+  var progressHint = document.getElementById("progressHint");
+  var countTotalEl = document.getElementById("countTotal");
+  var countDoneTodayEl = document.getElementById("countDoneToday");
+  var countBestStreakEl = document.getElementById("countBestStreak");
+  var todayDateLabelEl = document.getElementById("todayDateLabel");
+
+  var habits = loadHabits();
+
+  /* ---------- Dates (local time, so "today" is the user's real today) ---------- */
+
+  function dateKey(d) {
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+  }
+
+  function todayKey() { return dateKey(new Date()); }
+
+  function keyToDate(key) {
+    var parts = key.split("-");
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  }
+
+  function addDays(key, n) {
+    var d = keyToDate(key);
+    d.setDate(d.getDate() + n);
+    return dateKey(d);
+  }
+
+  /* Last 7 days, oldest first, ending today. */
+  function last7Days() {
+    var out = [];
+    var today = todayKey();
+    for (var i = 6; i >= 0; i--) {
+      var key = addDays(today, -i);
+      var d = keyToDate(key);
+      out.push({
+        key: key,
+        weekday: d.toLocaleDateString(undefined, { weekday: "short" }).replace(".", ""),
+        dayNum: d.getDate(),
+        isToday: i === 0
+      });
+    }
+    return out;
+  }
+
+  /* ---------- Streaks (derived from the stored days, never from a stored counter) ----------
+     Current streak: consecutive done days ending today. If today is not done yet,
+     it is the run ending yesterday, so the streak does not drop to 0 mid-day.
+     Marking today only extends the streak when yesterday was done — because the
+     count walks backwards day by day and stops at the first missed day.
+     Unchecking today removes today from the set, so the streak falls back to
+     the run ending yesterday. */
+  function currentStreak(habit) {
+    var days = habit.days || {};
+    var cursor = days[todayKey()] ? todayKey() : addDays(todayKey(), -1);
+    var streak = 0;
+    while (days[cursor]) {
+      streak++;
+      cursor = addDays(cursor, -1);
+    }
+    return streak;
+  }
+
+  function bestStreak(habit) {
+    var days = habit.days || {};
+    var keys = Object.keys(days).filter(function (k) { return days[k]; }).sort();
+    var best = 0;
+    var run = 0;
+    var prev = null;
+    keys.forEach(function (k) {
+      if (prev !== null && addDays(prev, 1) === k) {
+        run++;
+      } else {
+        run = 1;
+      }
+      if (run > best) best = run;
+      prev = k;
+    });
+    return best;
+  }
+
+  function weekDoneCount(habit, week) {
+    var count = 0;
+    week.forEach(function (d) {
+      if (habit.days && habit.days[d.key]) count++;
+    });
+    return count;
+  }
+
+  /* ---------- Storage ---------- */
+
+  function loadHabits() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (h) {
+        return h && typeof h.name === "string" && typeof h.id === "number";
+      }).map(function (h) {
+        var days = {};
+        if (h.days && typeof h.days === "object") {
+          Object.keys(h.days).forEach(function (k) {
+            if (h.days[k]) days[k] = true;
+          });
+        }
+        return {
+          id: h.id,
+          name: h.name,
+          days: days,
+          createdAt: typeof h.createdAt === "number" ? h.createdAt : Date.now()
+        };
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHabits() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+    } catch (e) {
+      /* Storage unavailable (private mode, quota) — app keeps working in memory. */
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ---------- Rendering ---------- */
+
+  function ringSvg(done, total) {
+    var pct = total === 0 ? 0 : Math.round((done / total) * 100);
+    var r = 18;
+    var c = 2 * Math.PI * r;
+    var offset = c * (1 - done / total);
+    return '<div class="ring" title="' + done + " of " + total + ' days this week">' +
+      '<svg width="48" height="48" viewBox="0 0 48 48">' +
+      '<circle cx="24" cy="24" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5"/>' +
+      '<circle cx="24" cy="24" r="' + r + '" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round" ' +
+      'stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"/>' +
+      "</svg>" +
+      '<span class="ring-label">' + pct + "%</span></div>";
+  }
+
+  function render() {
+    var week = last7Days();
+    var today = todayKey();
+    var total = habits.length;
+    var doneToday = habits.filter(function (h) { return h.days && h.days[today]; }).length;
+    var best = 0;
+    habits.forEach(function (h) {
+      var b = bestStreak(h);
+      if (b > best) best = b;
+    });
+
+    countTotalEl.textContent = total;
+    countDoneTodayEl.textContent = doneToday;
+    countBestStreakEl.textContent = best;
+    todayDateLabelEl.textContent = new Date().toLocaleDateString(undefined, {
+      weekday: "long", month: "long", day: "numeric"
+    });
+    progressHint.textContent = total === 0
+      ? ""
+      : doneToday === total
+        ? "All habits done today — streaks safe!"
+        : doneToday + " of " + total + " habits done today";
+
+    habitListEl.innerHTML = habits.map(function (h) {
+      var streak = currentStreak(h);
+      var weekDone = weekDoneCount(h, week);
+      var isDoneToday = !!(h.days && h.days[today]);
+      var weekCells = week.map(function (d) {
+        var done = !!(h.days && h.days[d.key]);
+        return '<button class="day-cell' + (done ? " done" : "") + (d.isToday ? " today" : "") + '" type="button" ' +
+          'data-action="toggle-day" data-date="' + d.key + '" ' +
+          'aria-label="' + (done ? "Uncheck" : "Check") + " " + escapeHtml(h.name) + " on " + d.key + '">' +
+          "<span>" + escapeHtml(d.weekday) + "</span>" +
+          '<span class="dot">' + (done ? "&#10003;" : "") + "</span>" +
+          '<span class="day-num">' + d.dayNum + "</span></button>";
+      }).join("");
+      return '<li class="habit' + (isDoneToday ? " done-today" : "") + '" data-id="' + h.id + '">' +
+        '<div class="habit-top">' +
+        '<button class="check" type="button" data-action="toggle-today" aria-label="' +
+          (isDoneToday ? "Uncheck today" : "Check in today") + '">' + (isDoneToday ? "&#10003;" : "") + "</button>" +
+        '<div class="habit-name">' + escapeHtml(h.name) +
+          '<div class="habit-meta">' + weekDone + " of 7 days this week &middot; best streak " + bestStreak(h) + " day" + (bestStreak(h) === 1 ? "" : "s") + "</div></div>" +
+        '<span class="streak-badge' + (streak === 0 ? " zero" : "") + '">' +
+          (streak === 0 ? "No streak yet" : "&#128293; " + streak + "-day streak") + "</span>" +
+        '<button class="delete-btn" type="button" data-action="delete" aria-label="Delete habit">&times;</button>' +
+        "</div>" +
+        '<div class="habit-bottom"><div class="week">' + weekCells + "</div>" + ringSvg(weekDone, 7) + "</div>" +
+        "</li>";
+    }).join("");
+
+    var showEmpty = total === 0;
+    emptyStateEl.hidden = !showEmpty;
+    if (showEmpty) {
+      emptyTitleEl.textContent = "No habits yet";
+      emptyTextEl.textContent = "Add your first habit above to start your first streak.";
+    }
+  }
+
+  /* ---------- Actions ---------- */
+
+  function toggleDay(habit, key) {
+    if (!habit.days) habit.days = {};
+    if (habit.days[key]) {
+      delete habit.days[key];
+    } else {
+      habit.days[key] = true;
+    }
+    saveHabits();
+    render();
+  }
+
+  function addHabit(name) {
+    habits.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      name: name,
+      days: {},
+      createdAt: Date.now()
+    });
+    saveHabits();
+    render();
+  }
+
+  document.getElementById("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = habitInput.value.trim();
+    if (!text) {
+      habitInput.focus();
+      return;
+    }
+    addHabit(text);
+    habitInput.value = "";
+    habitInput.focus();
+  });
+
+  habitListEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var li = e.target.closest("li.habit");
+    if (!li) return;
+    var id = Number(li.getAttribute("data-id"));
+    var habit = habits.find(function (h) { return h.id === id; });
+    if (!habit) return;
+    var action = btn.getAttribute("data-action");
+    if (action === "toggle-today") {
+      toggleDay(habit, todayKey());
+    } else if (action === "toggle-day") {
+      toggleDay(habit, btn.getAttribute("data-date"));
+    } else if (action === "delete") {
+      habits = habits.filter(function (h) { return h.id !== id; });
+      saveHabits();
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards — Study Smarter | Revnik9z</title>
+<meta name="description" content="A clean, fast flashcards app: create decks, flip cards, shuffle, and track what you know. Built with HTML, CSS and JavaScript.">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #171725;
+    --card: #1c1c2e;
+    --card-hover: #23233a;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f1f8;
+    --muted: #9a9ab0;
+    --accent: #ffffff;
+    --accent-soft: rgba(255,255,255, 0.15);
+    --accent-2: #e5e7eb;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .hero {
+    background: linear-gradient(135deg,#000000 0%,#181717 55%,#0d1117 100%);
+    padding: 48px 20px 64px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.18), transparent 55%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; position: relative; z-index: 1; }
+  .hero p { color: rgba(255, 255, 255, 0.85); margin-top: 10px; font-size: 1.05rem; position: relative; z-index: 1; }
+  .hero .badge {
+    display: inline-block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px; position: relative; z-index: 1;
+  }
+  main { max-width: 720px; margin: -32px auto 0; padding: 0 16px 64px; position: relative; z-index: 1; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;
+  }
+  .stat {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 10px; text-align: center;
+  }
+  .stat .num { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+  .stat .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat.total .num { color: var(--accent-2); }
+  .stat.known .num { color: var(--green); }
+  .stat.learning .num { color: var(--amber); }
+  .progress-wrap { margin-bottom: 16px; }
+  .progress-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+  .progress-row strong { color: var(--text); }
+  .progress-bar { height: 8px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: var(--green); border-radius: 999px; transition: width 0.3s; }
+  .flashcard-scene { perspective: 1000px; margin-bottom: 16px; }
+  .flashcard {
+    position: relative; width: 100%; height: 240px; cursor: pointer;
+    transform-style: preserve-3d; transition: transform 0.5s; outline: none;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; text-align: center;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .flashcard-face.back { transform: rotateY(180deg); background: var(--card-hover); }
+  .face-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .face-text { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 800; letter-spacing: -0.02em; word-break: break-word; }
+  .face-deck { font-size: 0.82rem; color: var(--muted); }
+  .face-hint { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+  .study-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .study-controls .btn { flex: 1 1 110px; }
+  .mark-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .mark-row .btn { flex: 1 1 160px; }
+  .btn {
+    border: none; border-radius: 10px; padding: 12px 20px; font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #d1d5db; }
+  .btn-know { background: var(--green); color: #000; }
+  .btn-know:hover { background: #6ee7b7; }
+  .btn-learning { background: var(--amber); color: #000; }
+  .btn-learning:hover { background: #fcd34d; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 9px 14px; font-size: 0.88rem; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .section-title { font-size: 1.1rem; font-weight: 700; margin: 24px 0 12px; }
+  .add-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .add-row input[type="text"] {
+    flex: 1 1 220px; background: var(--bg-soft); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text); font-size: 1rem; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .add-row input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .add-row select {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 10px; color: var(--text); font-size: 0.95rem; outline: none; cursor: pointer;
+  }
+  .add-row .btn-primary { flex: 1 1 140px; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  .toolbar select {
+    flex: 1 1 180px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; color: var(--text); font-size: 0.95rem; outline: none; cursor: pointer;
+  }
+  .list { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .flash-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 14px; transition: background 0.15s, border-color 0.15s;
+  }
+  .flash-item:hover { background: var(--card-hover); }
+  .flash-item-text { flex: 1; min-width: 0; word-break: break-word; }
+  .flash-item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .status-tag {
+    flex-shrink: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px;
+  }
+  .status-tag.known { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+  .status-tag.learning { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .status-tag.new { background: rgba(255,255,255, 0.12); color: var(--accent-2); }
+  .delete-btn {
+    flex-shrink: 0; background: transparent; border: none; color: var(--muted);
+    font-size: 1.1rem; cursor: pointer; padding: 4px 8px; border-radius: 8px; line-height: 1;
+  }
+  .delete-btn:hover { color: var(--red); background: rgba(248, 113, 113, 0.12); }
+  .empty { text-align: center; padding: 40px 16px; color: var(--muted); }
+  .empty .icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .empty h3 { color: var(--text); font-size: 1.05rem; margin-bottom: 4px; }
+  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px; }
+  .hint { font-size: 0.82rem; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
+  footer a { color: var(--accent-2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  @media (max-width: 520px) {
+    .stats { gap: 8px; }
+    .stat .num { font-size: 1.4rem; }
+    .flashcard { height: 220px; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important}
+h1,h2,h3,h4,button,.btn{font-family:'Poppins','Inter',system-ui,sans-serif!important}
+</style>
+<style>
+.brand-bar{display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto;padding:18px 20px 0;font-family:'Poppins','Inter',system-ui,sans-serif}
+.brand-bar .brand-wordmark{font-weight:800;font-size:1rem;color:#f1f1f8;text-decoration:none;letter-spacing:-.01em}
+.brand-bar .brand-wordmark:hover{color:#e5e7eb}
+.brand-links a{color:#9a9ab0;text-decoration:none;font-size:.88rem;font-weight:600;margin-left:16px}
+.brand-links a:hover{color:#e5e7eb}
+.brand-footer{text-align:center;padding:28px 16px 32px;color:#9a9ab0;font-size:.88rem;line-height:1.7}
+.brand-footer a{color:#e5e7eb;text-decoration:none;font-weight:600}
+.brand-footer a:hover{text-decoration:underline}
+.brand-footer strong{display:block;color:#f1f1f8;font-family:'Poppins','Inter',system-ui,sans-serif;font-size:.95rem;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="brand-bar"><a class="brand-wordmark" href="https://revnik9z.github.io/">Diones &middot; Revnik9z</a><span class="brand-links"><a href="https://github.com/Revnik9z">GitHub</a><a href="https://instagram.com/diones._santos">Instagram</a></span></div>
+
+  <header class="hero">
+    <span class="badge">Flashcards</span>
+    <h1>Study smarter, one card at a time</h1>
+    <p>Flip the card, test yourself, and track what you already know.</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="stats" aria-label="Flashcard counters">
+        <div class="stat total"><div class="num" id="countTotal">0</div><div class="lbl">Total</div></div>
+        <div class="stat known"><div class="num" id="countKnown">0</div><div class="lbl">Known</div></div>
+        <div class="stat learning"><div class="num" id="countLearning">0</div><div class="lbl">Learning</div></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-row"><span><strong id="progressLabel">Card 0 of 0</strong></span><span id="progressHint">No cards yet</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="flashcard-scene">
+        <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Flashcard — click to flip">
+          <div class="flashcard-face front">
+            <span class="face-label">Question</span>
+            <span class="face-text" id="frontText">Add a card to start</span>
+            <span class="face-deck" id="frontDeck"></span>
+            <span class="face-hint">Click the card to flip it</span>
+          </div>
+          <div class="flashcard-face back">
+            <span class="face-label">Answer</span>
+            <span class="face-text" id="backText"></span>
+            <span class="face-deck" id="backDeck"></span>
+            <span class="face-hint">Click the card to flip it back</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="study-controls">
+        <button class="btn btn-ghost" id="prevBtn" type="button">&larr; Previous</button>
+        <button class="btn btn-ghost" id="flipBtn" type="button">Flip</button>
+        <button class="btn btn-ghost" id="shuffleBtn" type="button">Shuffle</button>
+        <button class="btn btn-ghost" id="nextBtn" type="button">Next &rarr;</button>
+      </div>
+
+      <div class="mark-row">
+        <button class="btn btn-learning" id="learningBtn" type="button">Still learning</button>
+        <button class="btn btn-know" id="knowBtn" type="button">I know this ✓</button>
+      </div>
+    </div>
+
+    <h2 class="section-title">Add a new card</h2>
+    <div class="card">
+      <form class="add-row" id="addForm">
+        <input type="text" id="frontInput" placeholder="Front — question or word..." autocomplete="off" maxlength="200" aria-label="Card front">
+        <input type="text" id="backInput" placeholder="Back — answer or translation..." autocomplete="off" maxlength="200" aria-label="Card back">
+        <select id="deckSelect" aria-label="Deck">
+          <option value="English – Portuguese">English – Portuguese</option>
+          <option value="General">General</option>
+          <option value="Custom">Custom</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Add card</button>
+      </form>
+    </div>
+
+    <h2 class="section-title">All cards</h2>
+    <div class="card">
+      <div class="toolbar">
+        <select id="deckFilter" aria-label="Filter by deck">
+          <option value="all">All decks</option>
+        </select>
+        <button class="btn btn-ghost" id="resetBtn" type="button">Reset progress</button>
+      </div>
+
+      <ul class="list" id="cardList"></ul>
+
+      <div class="empty" id="emptyState" hidden>
+        <div class="icon">&#128218;</div>
+        <h3>No cards yet</h3>
+        <p>Add your first card above to get started.</p>
+      </div>
+
+      <div class="footer-row">
+        <span class="hint" id="listHint"></span>
+      </div>
+    </div>
+    <footer class="brand-footer"><strong>Diones &middot; Revnik9z &middot; Brazil</strong><a href="https://github.com/Revnik9z">GitHub</a> &middot; <a href="https://instagram.com/diones._santos">Instagram</a></footer>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "revnik9z-flashcards-v1";
+  var STATUS_LABELS = { "new": "New", known: "Known", learning: "Learning" };
+
+  var DEFAULT_CARDS = [
+    { front: "Hello", back: "Olá", deck: "English – Portuguese" },
+    { front: "Thank you", back: "Obrigado", deck: "English – Portuguese" },
+    { front: "Good morning", back: "Bom dia", deck: "English – Portuguese" },
+    { front: "Water", back: "Água", deck: "English – Portuguese" },
+    { front: "House", back: "Casa", deck: "English – Portuguese" },
+    { front: "Friend", back: "Amigo", deck: "English – Portuguese" },
+    { front: "Book", back: "Livro", deck: "English – Portuguese" },
+    { front: "Time", back: "Tempo", deck: "English – Portuguese" },
+    { front: "Love", back: "Amor", deck: "English – Portuguese" },
+    { front: "Food", back: "Comida", deck: "English – Portuguese" }
+  ];
+
+  var flashcardEl = document.getElementById("flashcard");
+  var frontTextEl = document.getElementById("frontText");
+  var backTextEl = document.getElementById("backText");
+  var frontDeckEl = document.getElementById("frontDeck");
+  var backDeckEl = document.getElementById("backDeck");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var flipBtn = document.getElementById("flipBtn");
+  var shuffleBtn = document.getElementById("shuffleBtn");
+  var knowBtn = document.getElementById("knowBtn");
+  var learningBtn = document.getElementById("learningBtn");
+  var frontInput = document.getElementById("frontInput");
+  var backInput = document.getElementById("backInput");
+  var deckSelect = document.getElementById("deckSelect");
+  var deckFilter = document.getElementById("deckFilter");
+  var resetBtn = document.getElementById("resetBtn");
+  var cardListEl = document.getElementById("cardList");
+  var emptyStateEl = document.getElementById("emptyState");
+  var countTotalEl = document.getElementById("countTotal");
+  var countKnownEl = document.getElementById("countKnown");
+  var countLearningEl = document.getElementById("countLearning");
+  var progressLabelEl = document.getElementById("progressLabel");
+  var progressHintEl = document.getElementById("progressHint");
+  var progressFillEl = document.getElementById("progressFill");
+  var listHintEl = document.getElementById("listHint");
+
+  var cards = loadCards();
+  var order = cards.map(function (c) { return c.id; });
+  var currentIndex = 0;
+  var flipped = false;
+  var deckFilterValue = "all";
+
+  function loadCards() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.filter(function (c) {
+            return c && typeof c.front === "string" && typeof c.back === "string" && typeof c.id === "number";
+          }).map(function (c) {
+            return {
+              id: c.id,
+              front: c.front,
+              back: c.back,
+              deck: typeof c.deck === "string" && c.deck ? c.deck : "General",
+              status: STATUS_LABELS[c.status] ? c.status : "new",
+              createdAt: typeof c.createdAt === "number" ? c.createdAt : Date.now()
+            };
+          });
+        }
+      }
+    } catch (e) {
+      /* Corrupt storage — fall through to the built-in cards. */
+    }
+    var seeded = DEFAULT_CARDS.map(function (c, i) {
+      return { id: Date.now() + i, front: c.front, back: c.back, deck: c.deck, status: "new", createdAt: Date.now() + i };
+    });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded)); } catch (e) {}
+    return seeded;
+  }
+
+  function saveCards() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    } catch (e) {
+      /* Storage unavailable (private mode, quota) — app keeps working in memory. */
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function currentCard() {
+    if (order.length === 0) return null;
+    var id = order[currentIndex];
+    var found = null;
+    cards.forEach(function (c) { if (c.id === id) found = c; });
+    return found;
+  }
+
+  function rebuildOrder(keepCurrentId) {
+    order = cards.map(function (c) { return c.id; });
+    if (keepCurrentId) {
+      var idx = order.indexOf(keepCurrentId);
+      currentIndex = idx === -1 ? 0 : idx;
+    } else {
+      currentIndex = 0;
+    }
+    if (currentIndex >= order.length) currentIndex = Math.max(0, order.length - 1);
+  }
+
+  function renderStudy() {
+    var card = currentCard();
+    var total = cards.length;
+    var knownCount = cards.filter(function (c) { return c.status === "known"; }).length;
+    var learningCount = cards.filter(function (c) { return c.status === "learning"; }).length;
+
+    countTotalEl.textContent = total;
+    countKnownEl.textContent = knownCount;
+    countLearningEl.textContent = learningCount;
+
+    var hasCards = total > 0 && card;
+    prevBtn.disabled = !hasCards;
+    nextBtn.disabled = !hasCards;
+    flipBtn.disabled = !hasCards;
+    shuffleBtn.disabled = !hasCards;
+    knowBtn.disabled = !hasCards;
+    learningBtn.disabled = !hasCards;
+
+    if (!hasCards) {
+      frontTextEl.textContent = "Add a card to start";
+      backTextEl.textContent = "";
+      frontDeckEl.textContent = "";
+      backDeckEl.textContent = "";
+      progressLabelEl.textContent = "Card 0 of 0";
+      progressHintEl.textContent = "No cards yet";
+      progressFillEl.style.width = "0%";
+      return;
+    }
+
+    frontTextEl.textContent = card.front;
+    backTextEl.textContent = card.back;
+    frontDeckEl.textContent = card.deck;
+    backDeckEl.textContent = card.deck;
+    progressLabelEl.textContent = "Card " + (currentIndex + 1) + " of " + total;
+    progressHintEl.textContent = knownCount === total
+      ? "All cards known — nice work!"
+      : knownCount + " of " + total + " known";
+    progressFillEl.style.width = (total === 0 ? 0 : Math.round((knownCount / total) * 100)) + "%";
+    flashcardEl.classList.toggle("flipped", flipped);
+  }
+
+  function renderList() {
+    var decks = [];
+    cards.forEach(function (c) {
+      if (decks.indexOf(c.deck) === -1) decks.push(c.deck);
+    });
+    var currentFilter = deckFilter.value;
+    deckFilter.innerHTML = '<option value="all">All decks</option>' + decks.map(function (d) {
+      return '<option value="' + escapeHtml(d) + '"' + (d === currentFilter ? " selected" : "") + ">" + escapeHtml(d) + "</option>";
+    }).join("");
+    deckFilterValue = deckFilter.value;
+
+    var visible = cards.filter(function (c) {
+      return deckFilterValue === "all" || c.deck === deckFilterValue;
+    });
+
+    cardListEl.innerHTML = visible.map(function (c) {
+      return '<li class="flash-item" data-id="' + c.id + '">' +
+        '<div class="flash-item-text">' + escapeHtml(c.front) + " &rarr; " + escapeHtml(c.back) +
+          '<div class="flash-item-meta">' + escapeHtml(c.deck) + "</div></div>" +
+        '<span class="status-tag ' + c.status + '">' + STATUS_LABELS[c.status] + "</span>" +
+        '<button class="delete-btn" type="button" data-action="delete" aria-label="Delete card">&times;</button>' +
+        "</li>";
+    }).join("");
+
+    emptyStateEl.hidden = visible.length !== 0;
+    listHintEl.textContent = cards.length === 0
+      ? ""
+      : visible.length + " card" + (visible.length === 1 ? "" : "s") + " shown";
+  }
+
+  function render() {
+    renderStudy();
+    renderList();
+  }
+
+  function flip() {
+    if (!currentCard()) return;
+    flipped = !flipped;
+    flashcardEl.classList.toggle("flipped", flipped);
+  }
+
+  function showCard(index) {
+    if (order.length === 0) return;
+    currentIndex = ((index % order.length) + order.length) % order.length;
+    flipped = false;
+    renderStudy();
+  }
+
+  function markCurrent(status) {
+    var card = currentCard();
+    if (!card) return;
+    card.status = status;
+    saveCards();
+    render();
+    showCard(currentIndex + 1);
+  }
+
+  flashcardEl.addEventListener("click", flip);
+  flashcardEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+  });
+  flipBtn.addEventListener("click", flip);
+  prevBtn.addEventListener("click", function () { showCard(currentIndex - 1); });
+  nextBtn.addEventListener("click", function () { showCard(currentIndex + 1); });
+
+  shuffleBtn.addEventListener("click", function () {
+    for (var i = order.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    flipped = false;
+    currentIndex = 0;
+    renderStudy();
+  });
+
+  knowBtn.addEventListener("click", function () { markCurrent("known"); });
+  learningBtn.addEventListener("click", function () { markCurrent("learning"); });
+
+  document.getElementById("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var front = frontInput.value.trim();
+    var back = backInput.value.trim();
+    if (!front || !back) {
+      (front ? backInput : frontInput).focus();
+      return;
+    }
+    var currentId = currentCard() ? currentCard().id : null;
+    cards.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      front: front,
+      back: back,
+      deck: deckSelect.value,
+      status: "new",
+      createdAt: Date.now()
+    });
+    saveCards();
+    rebuildOrder(currentId);
+    frontInput.value = "";
+    backInput.value = "";
+    frontInput.focus();
+    render();
+  });
+
+  deckFilter.addEventListener("change", function () {
+    deckFilterValue = deckFilter.value;
+    renderList();
+  });
+
+  cardListEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var li = e.target.closest("li.flash-item");
+    if (!li) return;
+    var id = Number(li.getAttribute("data-id"));
+    if (btn.getAttribute("data-action") === "delete") {
+      cards = cards.filter(function (c) { return c.id !== id; });
+      saveCards();
+      rebuildOrder(currentCard() ? currentCard().id : null);
+      flipped = false;
+      render();
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    cards.forEach(function (c) { c.status = "new"; });
+    saveCards();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
