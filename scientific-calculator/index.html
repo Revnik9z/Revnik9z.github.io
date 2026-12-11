@@ -8,32 +8,36 @@
 <style>
   :root {
     --bg: #0d1117;
-    --bg-soft: #171725;
-    --card: #1c1c2e;
-    --card-hover: #23233a;
-    --border: rgba(255, 255, 255, 0.08);
-    --text: #f1f1f8;
-    --muted: #9a9ab0;
-    --accent: #ffffff;
-    --accent-soft: rgba(255,255,255, 0.15);
-    --accent-2: #e5e7eb;
+    --bg-soft: #0f1e38;
+    --card: #101d33;
+    --card-hover: #16294a;
+    --border: rgba(148, 184, 255, 0.14);
+    --border-strong: rgba(148, 184, 255, 0.28);
+    --text: #f1f5ff;
+    --muted: #9db0d0;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.16);
+    --accent-2: #93c5fd;
     --green: #34d399;
     --amber: #fbbf24;
     --red: #f87171;
-    --radius: 16px;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --radius: 18px;
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg);
+    background-image: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(37, 99, 235, 0.14), transparent 70%);
     color: var(--text);
     min-height: 100vh;
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
   .hero {
-    background: linear-gradient(135deg,#000000 0%,#181717 55%,#0d1117 100%);
-    padding: 48px 20px 64px;
+    background: linear-gradient(180deg, #0a1428 0%, #0d1b36 60%, #0d1117 100%);
+    padding: 44px 20px 72px;
     text-align: center;
     position: relative;
     overflow: hidden;
@@ -41,78 +45,99 @@
   .hero::after {
     content: "";
     position: absolute; inset: 0;
-    background: radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.18), transparent 55%);
+    background: radial-gradient(ellipse at 50% 0%, rgba(37, 99, 235, 0.32), transparent 60%);
     pointer-events: none;
   }
-  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; position: relative; z-index: 1; }
-  .hero p { color: rgba(255, 255, 255, 0.85); margin-top: 10px; font-size: 1.05rem; position: relative; z-index: 1; }
+  .hero h1 { font-size: clamp(2rem, 5vw, 2.7rem); font-weight: 800; letter-spacing: -0.02em; position: relative; z-index: 1; }
+  .hero p { color: #c3d2ee; margin: 12px auto 0; max-width: 520px; font-size: 1.05rem; position: relative; z-index: 1; }
   .hero .badge {
-    display: inline-block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
-    text-transform: uppercase; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
-    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px; position: relative; z-index: 1;
+    display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; background: var(--accent-soft); border: 1px solid rgba(37, 99, 235, 0.45);
+    color: var(--accent-2); padding: 6px 14px; border-radius: 999px; margin-bottom: 16px; position: relative; z-index: 1;
   }
-  main { max-width: 720px; margin: -32px auto 0; padding: 0 16px 64px; position: relative; z-index: 1; }
+  main { max-width: 520px; margin: -40px auto 0; padding: 0 16px 64px; position: relative; z-index: 1; }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-    padding: 20px;
+    padding: 22px;
   }
+  .calc-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .calc-meta .deg-badge { color: var(--accent-2); background: var(--accent-soft); border: 1px solid rgba(37, 99, 235, 0.35); padding: 3px 9px; border-radius: 999px; letter-spacing: 0.06em; text-transform: none; font-weight: 600; }
   .display {
-    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px 18px; text-align: right; min-height: 92px;
-    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    background: #0a1428; border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px 16px; text-align: right; min-height: 104px;
+    display: flex; flex-direction: column; justify-content: center; gap: 6px;
     word-break: break-all; overflow-wrap: anywhere;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
   }
-  .display .expr { font-size: 1.15rem; color: var(--muted); min-height: 1.6rem; }
-  .display .result { font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
-  .display .result.error { color: var(--red); font-size: 1.5rem; }
-  .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; }
+  .display .expr { font-size: 1.05rem; color: var(--muted); min-height: 1.6rem; font-variant-numeric: tabular-nums; }
+  .display .result { font-size: 2.3rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .display .result.error { color: var(--red); font-size: 1.6rem; }
+  .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 18px; }
   .key {
     border: 1px solid var(--border); background: var(--bg-soft); color: var(--text);
-    border-radius: 10px; padding: 13px 4px; font-size: 1rem; font-weight: 600;
-    cursor: pointer; transition: transform 0.1s, background 0.15s, border-color 0.15s;
-    font-family: inherit;
+    border-radius: 12px; padding: 0; min-height: 56px; font-size: 1.12rem; font-weight: 600;
+    cursor: pointer; transition: transform 0.08s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    font-family: inherit; font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
   }
-  .key:hover { background: var(--card-hover); border-color: var(--accent); }
-  .key:active { transform: scale(0.96); }
-  .key.fn { color: var(--accent-2); font-size: 0.92rem; }
-  .key.op { background: rgba(255,255,255,0.08); }
-  .key.equals { background: var(--accent); color: #000; grid-row: span 2; font-size: 1.3rem; }
-  .key.equals:hover { background: #d1d5db; }
-  .key.clear { color: var(--red); }
+  .key:hover { background: var(--card-hover); border-color: var(--border-strong); }
+  .key:active { transform: translateY(2px) scale(0.97); box-shadow: none; }
+  .key:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .key.fn { color: var(--accent-2); font-size: 0.98rem; background: rgba(37, 99, 235, 0.08); }
+  .key.fn:hover { background: rgba(37, 99, 235, 0.2); }
+  .key.op { background: var(--accent); border-color: var(--accent); color: #ffffff; font-size: 1.25rem; }
+  .key.op:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .key.equals { background: var(--accent); border-color: var(--accent); color: #ffffff; grid-row: span 2; min-height: 122px; font-size: 1.5rem; }
+  .key.equals:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .key.clear { color: var(--red); border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.08); }
+  .key.clear:hover { background: rgba(248, 113, 113, 0.16); border-color: var(--red); }
   .key.wide { grid-column: span 2; }
-  .history { margin-top: 20px; }
-  .history h2 { font-size: 1rem; margin-bottom: 10px; }
-  .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .history { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .history h2 { font-size: 0.8rem; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; padding-right: 4px; }
   .history-list li {
-    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px 14px; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    background: var(--bg-soft); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px;
+    padding: 11px 14px; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s;
     display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
     word-break: break-all; overflow-wrap: anywhere;
   }
-  .history-list li:hover { background: var(--card-hover); border-color: var(--accent); }
-  .history-list .h-expr { color: var(--muted); font-size: 0.9rem; }
-  .history-list .h-result { font-weight: 700; white-space: nowrap; }
-  .empty { text-align: center; padding: 24px 16px; color: var(--muted); font-size: 0.92rem; }
-  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px; }
-  .hint { font-size: 0.82rem; color: var(--muted); }
+  .history-list li:hover { background: var(--card-hover); border-color: var(--border-strong); transform: translateX(2px); }
+  .history-list .h-expr { color: var(--muted); font-size: 0.92rem; }
+  .history-list .h-result { font-weight: 700; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+  .empty { text-align: center; padding: 24px 16px; color: var(--muted); font-size: 0.92rem; background: var(--bg-soft); border: 1px dashed var(--border-strong); border-radius: 10px; }
+  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; flex-wrap: wrap; gap: 12px; }
+  .hint { font-size: 0.82rem; color: var(--muted); max-width: 340px; line-height: 1.55; }
   .btn {
     border: none; border-radius: 10px; padding: 12px 20px; font-size: 0.95rem; font-weight: 600;
     cursor: pointer; transition: transform 0.1s, opacity 0.15s, background 0.15s;
   }
   .btn:active { transform: scale(0.97); }
-  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 9px 14px; font-size: 0.88rem; }
-  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 10px 16px; font-size: 0.88rem; white-space: nowrap; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-soft); }
   .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
   footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
   footer a { color: var(--accent-2); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
   @media (max-width: 520px) {
-    .keypad { grid-template-columns: repeat(4, 1fr); }
-    .key.equals { grid-row: auto; }
-    .display .result { font-size: 1.6rem; }
+    main { max-width: 100%; }
+    .card { padding: 16px; }
+    .keypad { gap: 8px; }
+    .key { min-height: 54px; font-size: 1.05rem; }
+    .key.fn { font-size: 0.92rem; }
+    .key.equals { min-height: 116px; }
+    .display { padding: 14px 16px 12px; min-height: 92px; }
+    .display .result { font-size: 2rem; }
+    .footer-row { flex-direction: column; align-items: stretch; }
+    .hint { max-width: none; }
+    .btn-ghost { text-align: center; }
+  }
+  @media (min-width: 521px) {
+    .key { min-height: 60px; }
+    .key.equals { min-height: 130px; }
   }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -146,6 +171,7 @@ h1,h2,h3,h4,button,.btn{font-family:'Poppins','Inter',system-ui,sans-serif!impor
 
   <main>
     <div class="card">
+      <div class="calc-meta"><span>Scientific</span><span class="deg-badge">DEG · angles in degrees</span></div>
       <div class="display" aria-live="polite">
         <div class="expr" id="displayExpr"></div>
         <div class="result" id="displayResult">0</div>
